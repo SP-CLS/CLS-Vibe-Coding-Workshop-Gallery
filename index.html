@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLS Vibe Coding Showcase</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2433; --muted: #5b6476;
+    --line: #e2e5eb; --accent: #b5121b; --chip: #eef0f4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 28px 24px 20px; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #search { flex: 1 1 260px; padding: 10px 14px; border: 1px solid var(--line);
+            border-radius: 8px; font-size: 1rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--ink);
+          padding: 7px 12px; border-radius: 999px; cursor: pointer; font-size: .9rem; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #count { color: var(--muted); font-size: .9rem; margin: 18px 0 10px; }
+  main { padding: 0 24px 48px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          overflow: hidden; text-decoration: none; color: inherit; display: flex;
+          flex-direction: column; transition: transform .12s, box-shadow .12s; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+  .thumb { aspect-ratio: 16 / 10; background: var(--chip); display: grid; place-items: center;
+           color: var(--muted); font-size: 2rem; font-weight: 600; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .tag { align-self: flex-start; font-size: .75rem; font-weight: 600; color: var(--accent);
+         background: #fbeaea; padding: 3px 8px; border-radius: 4px; }
+  .title { font-weight: 650; font-size: 1.05rem; margin: 0; }
+  .desc { color: var(--muted); font-size: .9rem; margin: 0; line-height: 1.4; }
+  .team { color: var(--muted); font-size: .8rem; margin-top: auto; padding-top: 6px; }
+  .msg { background: #fff4e5; border: 1px solid #f3c98b; padding: 14px 16px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>CLS Vibe Coding Showcase</h1>
+    <p class="sub">Apps built by School of Chemical and Life Sciences students. Click any card to try it.</p>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search apps, teams, descriptions…">
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div id="count"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</main>
+
+<script>
+// ---- Settings you might change -----------------------------------------
+const DATA_FILE = "apps.csv";   // the submissions list
+const THUMB_FOLDER = "thumbnails/";
+// -------------------------------------------------------------------------
+
+let apps = [], activeDiploma = "All";
+
+// Reads CSV text into rows. Handles commas and quotes inside descriptions.
+function parseCSV(text) {
+  const rows = []; let row = [], field = "", inQuotes = false;
+  text = text.replace(/^﻿/, "");               // strip Excel's hidden BOM
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') inQuotes = false;
+      else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  const header = rows.shift().map(h => h.trim().toLowerCase());
+  return rows
+    .filter(r => r.some(v => v.trim()))
+    .map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] || "").trim()])));
+}
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function buildChips() {
+  const diplomas = ["All", ...new Set(apps.map(a => a.diploma).filter(Boolean))].sort((a, b) =>
+    a === "All" ? -1 : b === "All" ? 1 : a.localeCompare(b));
+  const box = document.getElementById("chips");
+  box.innerHTML = diplomas.map(d =>
+    `<button class="chip${d === activeDiploma ? " on" : ""}" data-d="${esc(d)}">${esc(d)}</button>`).join("");
+  box.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    activeDiploma = b.dataset.d; buildChips(); render();
+  });
+}
+
+function render() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const shown = apps.filter(a =>
+    (activeDiploma === "All" || a.diploma === activeDiploma) &&
+    [a.title, a.team, a.description, a.diploma].join(" ").toLowerCase().includes(q));
+
+  document.getElementById("count").textContent =
+    `Showing ${shown.length} of ${apps.length} apps`;
+
+  document.getElementById("grid").innerHTML = shown.map(a => {
+    const initials = esc((a.title || "?").slice(0, 2).toUpperCase());
+    const thumb = a.thumbnail
+      ? `<img src="${esc(THUMB_FOLDER + a.thumbnail)}" alt="" loading="lazy"
+             onerror="this.replaceWith(document.createTextNode('${initials}'))">`
+      : initials;
+    return `<a class="card" href="${esc(a.file)}" target="_blank" rel="noopener">
+      <div class="thumb">${thumb}</div>
+      <div class="body">
+        ${a.diploma ? `<span class="tag">${esc(a.diploma)}</span>` : ""}
+        <p class="title">${esc(a.title || a.file)}</p>
+        <p class="desc">${esc(a.description || "")}</p>
+        <span class="team">${esc(a.team || "")}</span>
+      </div></a>`;
+  }).join("");
+}
+
+fetch(DATA_FILE)
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(text => {
+    apps = parseCSV(text);
+    buildChips(); render();
+    document.getElementById("search").oninput = render;
+  })
+  .catch(() => {
+    document.getElementById("grid").innerHTML =
+      `<div class="msg">Couldn't load <b>${DATA_FILE}</b>. Check the file is uploaded next to index.html.
+       (Opening index.html straight from your computer won't work. View it on the GitHub Pages link instead.)</div>`;
+  });
+</script>
+</body>
+</html>
