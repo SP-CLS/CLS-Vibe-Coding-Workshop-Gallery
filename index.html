@@ -4,74 +4,218 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CLS Vibe Coding Showcase</title>
+<meta name="description" content="Web apps built by Singapore Polytechnic School of Chemical and Life Sciences students in the vibe coding workshop.">
 <style>
+  /* ---- Colours you might change ------------------------------------------
+     --accent is the main brand colour (SP red). The --d-XXXX colours are one
+     per diploma: they tint the card tag, the filter chip and the fallback
+     thumbnail. A diploma code without its own colour uses --accent. */
   :root {
-    --bg: #f6f7f9; --card: #fff; --ink: #1d2433; --muted: #5b6476;
-    --line: #e2e5eb; --accent: #b5121b; --chip: #eef0f4;
+    --bg: #f4f1ea;          /* warm paper background */
+    --card: #ffffff;
+    --ink: #16181d;
+    --muted: #5a5f6b;
+    --line: #dcd6ca;
+    --grid-line: rgba(22, 24, 29, .06);
+    --accent: #b5121b;
+    --radius: 18px;
+
+    --d-DAPC: #b5121b;  /* Applied Chemistry */
+    --d-DBS:  #0f7b4f;  /* Biomedical Science */
+    --d-DFST: #b8590b;  /* Food Science & Tech */
+    --d-DOPT: #1f5fbf;  /* Optometry */
+    --d-DPCS: #7a3fb8;  /* Perfumery & Cosmetic Science */
+    --d-DCBE: #0b7a86;  /* Chemical & Biomolecular Eng */
+    --d-DCSP: #b3266e;  /* Common Science Programme */
   }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121317; --card: #1c1e24; --ink: #f1efe9; --muted: #a8adb8;
+      --line: #2e313a; --grid-line: rgba(255, 255, 255, .05); --accent: #ff5a5f;
+      --d-DAPC: #ff6b6b; --d-DBS: #3ccf8e; --d-DFST: #ffa24c; --d-DOPT: #6aa3ff;
+      --d-DPCS: #b98cff; --d-DCBE: #3fd0dc; --d-DCSP: #ff7ab8;
+    }
+  }
+
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-         background: var(--bg); color: var(--ink); }
-  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 28px 24px 20px; }
-  .wrap { max-width: 1200px; margin: 0 auto; }
-  h1 { margin: 0 0 4px; font-size: 1.7rem; }
-  .sub { color: var(--muted); margin: 0 0 18px; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); background-color: var(--bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* faint lab-notebook grid */
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  /* ---- Hero ---- */
+  .hero { padding: clamp(36px, 7vw, 96px) 0 clamp(24px, 4vw, 48px); }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px;
+    font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  }
+  .eyebrow::before { content: ""; width: 28px; height: 3px; background: var(--accent); border-radius: 2px; }
+  h1 {
+    margin: 0; max-width: 14ch; line-height: .95; letter-spacing: -.035em;
+    font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-weight: 700; font-size: clamp(2.8rem, 9vw, 7.5rem);
+  }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lede { max-width: 56ch; margin: 22px 0 0; font-size: clamp(1rem, 1.4vw, 1.2rem); line-height: 1.55; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 32px 0 0; padding: 0; list-style: none; }
+  .stats b { display: block; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1; letter-spacing: -.02em; }
+  .stats span { font-size: .85rem; color: var(--muted); }
+
+  /* ---- Sticky filter bar ---- */
+  .bar {
+    position: sticky; top: 0; z-index: 5; padding: 12px 0;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  #search { flex: 1 1 260px; padding: 10px 14px; border: 1px solid var(--line);
-            border-radius: 8px; font-size: 1rem; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--ink);
-          padding: 7px 12px; border-radius: 999px; cursor: pointer; font-size: .9rem; }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  #count { color: var(--muted); font-size: .9rem; margin: 18px 0 10px; }
-  main { padding: 0 24px 48px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-          overflow: hidden; text-decoration: none; color: inherit; display: flex;
-          flex-direction: column; transition: transform .12s, box-shadow .12s; }
-  .card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,.08); }
-  .thumb { aspect-ratio: 16 / 10; background: var(--chip); display: grid; place-items: center;
-           color: var(--muted); font-size: 2rem; font-weight: 600; overflow: hidden; }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .tag { align-self: flex-start; font-size: .75rem; font-weight: 600; color: var(--accent);
-         background: #fbeaea; padding: 3px 8px; border-radius: 4px; }
-  .title { font-weight: 650; font-size: 1.05rem; margin: 0; }
-  .desc { color: var(--muted); font-size: .9rem; margin: 0; line-height: 1.4; }
-  .team { color: var(--muted); font-size: .8rem; margin-top: auto; padding-top: 6px; }
-  .msg { background: #fff4e5; border: 1px solid #f3c98b; padding: 14px 16px; border-radius: 8px; }
+  .search { position: relative; flex: 1 1 260px; }
+  .search svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+  #search, #sort {
+    width: 100%; padding: 11px 14px 11px 42px; font: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+  }
+  #sort { width: auto; padding-left: 16px; cursor: pointer; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    --c: var(--ink); flex: none; display: inline-flex; align-items: center; gap: 7px;
+    font: inherit; font-size: .88rem; font-weight: 600; color: var(--ink); cursor: pointer;
+    background: var(--card); border: 1px solid var(--line); padding: 8px 14px; border-radius: 999px;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .chip:hover { border-color: var(--c); }
+  .chip[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
+  .chip[aria-pressed="true"] i { background: #fff; }
+  @media (prefers-color-scheme: dark) { .chip[aria-pressed="true"] { color: #111; } .chip[aria-pressed="true"] i { background: #111; } }
+  #count { margin: 22px 0 14px; font-size: .9rem; color: var(--muted); }
+
+  /* ---- Cards ---- */
+  main { padding-bottom: 64px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: clamp(14px, 1.6vw, 24px); }
+  .card {
+    --c: var(--accent); position: relative; display: flex; flex-direction: column;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    color: inherit; text-decoration: none; overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .card:hover, .card:focus-visible {
+    transform: translateY(-4px); border-color: var(--c);
+    box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--c) 45%, transparent);
+  }
+  .thumb {
+    position: relative; aspect-ratio: 16 / 10; overflow: hidden; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--c) 14%, var(--card));
+    color: var(--c); font-family: ui-serif, Georgia, serif; font-size: 3rem; font-weight: 700; letter-spacing: -.03em;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .4s ease; }
+  .card:hover .thumb img { transform: scale(1.04); }
+  .open {
+    position: absolute; right: 12px; bottom: 12px; padding: 6px 12px; border-radius: 999px;
+    font: 600 .78rem system-ui, sans-serif; letter-spacing: 0; color: #fff; background: rgba(15, 16, 20, .82);
+    opacity: 0; translate: 0 6px; transition: opacity .2s, translate .2s;
+  }
+  .card:hover .open, .card:focus-visible .open { opacity: 1; translate: 0 0; }
+  @media (hover: none) { .open { opacity: 1; translate: 0 0; } }
+  .body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; }
+  .tag {
+    align-self: flex-start; font-size: .72rem; font-weight: 700; letter-spacing: .06em;
+    color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent);
+    padding: 4px 9px; border-radius: 999px;
+  }
+  .title { margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+  .desc { margin: 0; font-size: .92rem; line-height: 1.45; color: var(--muted); }
+  .team { margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--line); font-size: .8rem; color: var(--muted); }
+
+  .msg, .empty { grid-column: 1 / -1; padding: 18px 20px; border-radius: 12px; background: var(--card); border: 1px dashed var(--line); color: var(--muted); }
+  .msg { background: #fff4e5; border: 1px solid #f3c98b; color: #5a3b00; }
+
+  footer { padding: 28px 0 40px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+
+  /* Projector / very large screens: slightly bigger cards and text */
+  @media (min-width: 1800px) {
+    html { font-size: 18px; }
+    .wrap { max-width: 1760px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  }
+  /* Phones */
+  @media (max-width: 560px) {
+    .controls { gap: 8px; }
+    #sort { flex: 1; }
+    .chips { flex-basis: 100%; }
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
-<header>
+<header class="hero">
   <div class="wrap">
-    <h1>CLS Vibe Coding Showcase</h1>
-    <p class="sub">Apps built by School of Chemical and Life Sciences students. Click any card to try it.</p>
-    <div class="controls">
-      <input id="search" type="search" placeholder="Search apps, teams, descriptions…">
-      <div class="chips" id="chips"></div>
-    </div>
+    <p class="eyebrow" id="eyebrow">Singapore Polytechnic · School of Chemical and Life Sciences</p>
+    <h1>Vibe Coding <em>Showcase</em></h1>
+    <p class="lede">Web apps built by CLS students who described their ideas in plain language and coded them with AI. Pick any card to try the app.</p>
+    <ul class="stats" aria-label="Gallery statistics">
+      <li><b id="stat-apps">–</b><span>apps built</span></li>
+      <li><b id="stat-dips">–</b><span>diplomas</span></li>
+      <li><b id="stat-teams">–</b><span>teams</span></li>
+    </ul>
   </div>
 </header>
+
+<div class="bar">
+  <div class="wrap controls">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label for="search" class="sr-only">Search apps</label>
+      <input id="search" type="search" placeholder="Search apps, teams, descriptions…" autocomplete="off">
+    </div>
+    <label for="sort" class="sr-only">Sort apps</label>
+    <select id="sort">
+      <option value="default">Submission order</option>
+      <option value="title">Title A–Z</option>
+      <option value="diploma">By diploma</option>
+    </select>
+    <div class="chips" id="chips" role="group" aria-label="Filter by diploma"></div>
+  </div>
+</div>
+
 <main>
   <div class="wrap">
-    <div id="count"></div>
+    <p id="count" aria-live="polite"></p>
     <div class="grid" id="grid"></div>
   </div>
 </main>
 
+<footer>
+  <div class="wrap">CLS Vibe Coding Workshop · Singapore Polytechnic · Apps are student work, shared for learning.</div>
+</footer>
+
 <script>
 // ---- Settings you might change -----------------------------------------
-const DATA_FILE = "apps.csv";   // the submissions list
+const DATA_FILE = "apps.csv";      // the submissions list
 const THUMB_FOLDER = "thumbnails/";
+const WORKSHOP_DATE = "";          // e.g. "January 2027" — shown at the top when filled in
 // -------------------------------------------------------------------------
 
 let apps = [], activeDiploma = "All";
+const $ = id => document.getElementById(id);
 
 // Reads CSV text into rows. Handles commas and quotes inside descriptions.
 function parseCSV(text) {
   const rows = []; let row = [], field = "", inQuotes = false;
-  text = text.replace(/^﻿/, "");               // strip Excel's hidden BOM
+  text = text.replace(/^﻿/, "");          // strip Excel's hidden BOM
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (inQuotes) {
@@ -89,59 +233,91 @@ function parseCSV(text) {
   const header = rows.shift().map(h => h.trim().toLowerCase());
   return rows
     .filter(r => r.some(v => v.trim()))
-    .map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] || "").trim()])));
+    .map((r, n) => Object.assign(
+      Object.fromEntries(header.map((h, i) => [h, (r[i] || "").trim()])), { _order: n }));
 }
 
 function esc(s) {
-  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Colour for a diploma code: uses --d-CODE if defined, otherwise --accent.
+function dipColour(code) {
+  const safe = String(code).replace(/[^A-Za-z0-9]/g, "");
+  const v = safe && getComputedStyle(document.documentElement).getPropertyValue("--d-" + safe).trim();
+  return v ? `var(--d-${safe})` : "var(--accent)";
 }
 
 function buildChips() {
-  const diplomas = ["All", ...new Set(apps.map(a => a.diploma).filter(Boolean))].sort((a, b) =>
-    a === "All" ? -1 : b === "All" ? 1 : a.localeCompare(b));
-  const box = document.getElementById("chips");
-  box.innerHTML = diplomas.map(d =>
-    `<button class="chip${d === activeDiploma ? " on" : ""}" data-d="${esc(d)}">${esc(d)}</button>`).join("");
-  box.querySelectorAll(".chip").forEach(b => b.onclick = () => {
-    activeDiploma = b.dataset.d; buildChips(); render();
+  const diplomas = [...new Set(apps.map(a => a.diploma).filter(Boolean))].sort();
+  $("chips").innerHTML = ["All", ...diplomas].map(d => {
+    const n = d === "All" ? apps.length : apps.filter(a => a.diploma === d).length;
+    const c = d === "All" ? "var(--ink)" : dipColour(d);
+    return `<button type="button" class="chip" style="--c:${c}" data-d="${esc(d)}"
+      aria-pressed="${d === activeDiploma}"><i></i>${esc(d)} <span aria-hidden="true">${n}</span></button>`;
+  }).join("");
+  $("chips").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    activeDiploma = b.dataset.d;
+    $("chips").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+    render();
   });
 }
 
 function render() {
-  const q = document.getElementById("search").value.toLowerCase();
+  const q = $("search").value.trim().toLowerCase();
+  const sort = $("sort").value;
   const shown = apps.filter(a =>
     (activeDiploma === "All" || a.diploma === activeDiploma) &&
     [a.title, a.team, a.description, a.diploma].join(" ").toLowerCase().includes(q));
 
-  document.getElementById("count").textContent =
-    `Showing ${shown.length} of ${apps.length} apps`;
+  if (sort === "title") shown.sort((a, b) => (a.title || a.file).localeCompare(b.title || b.file));
+  if (sort === "diploma") shown.sort((a, b) => (a.diploma || "~").localeCompare(b.diploma || "~") || a._order - b._order);
 
-  document.getElementById("grid").innerHTML = shown.map(a => {
-    const initials = esc((a.title || "?").slice(0, 2).toUpperCase());
+  $("count").textContent = `Showing ${shown.length} of ${apps.length} app${apps.length === 1 ? "" : "s"}`;
+
+  if (!shown.length) {
+    $("grid").innerHTML = `<p class="empty">No apps match that search. Try another word or pick “All”.</p>`;
+    return;
+  }
+
+  $("grid").innerHTML = shown.map(a => {
+    const title = a.title || a.file;
+    const initials = esc(title.slice(0, 2).toUpperCase());
     const thumb = a.thumbnail
-      ? `<img src="${esc(THUMB_FOLDER + a.thumbnail)}" alt="" loading="lazy"
-             onerror="this.replaceWith(document.createTextNode('${initials}'))">`
+      ? `<img src="${esc(THUMB_FOLDER + a.thumbnail)}" alt="Screenshot of ${esc(title)}" loading="lazy" data-fallback="${initials}">`
       : initials;
-    return `<a class="card" href="${esc(a.file)}" target="_blank" rel="noopener">
-      <div class="thumb">${thumb}</div>
+    return `<a class="card" style="--c:${dipColour(a.diploma)}" href="${esc(a.file)}" target="_blank" rel="noopener">
+      <div class="thumb">${thumb}<span class="open" aria-hidden="true">Open app ↗</span></div>
       <div class="body">
         ${a.diploma ? `<span class="tag">${esc(a.diploma)}</span>` : ""}
-        <p class="title">${esc(a.title || a.file)}</p>
-        <p class="desc">${esc(a.description || "")}</p>
-        <span class="team">${esc(a.team || "")}</span>
+        <p class="title">${esc(title)}<span class="sr-only"> (opens in a new tab)</span></p>
+        ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ""}
+        ${a.team ? `<span class="team">Team ${esc(a.team)}</span>` : ""}
       </div></a>`;
   }).join("");
 }
+
+// Missing or broken thumbnail: swap in the title's first two letters.
+$("grid").addEventListener("error", e => {
+  const img = e.target;
+  if (img.tagName === "IMG") img.replaceWith(document.createTextNode(img.dataset.fallback || "?"));
+}, true);
+
+if (WORKSHOP_DATE) $("eyebrow").textContent += " · " + WORKSHOP_DATE;
 
 fetch(DATA_FILE)
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
   .then(text => {
     apps = parseCSV(text);
+    $("stat-apps").textContent = apps.length;
+    $("stat-dips").textContent = new Set(apps.map(a => a.diploma).filter(Boolean)).size;
+    $("stat-teams").textContent = new Set(apps.map(a => a.team).filter(Boolean)).size;
     buildChips(); render();
-    document.getElementById("search").oninput = render;
+    $("search").oninput = render;
+    $("sort").onchange = render;
   })
   .catch(() => {
-    document.getElementById("grid").innerHTML =
+    $("grid").innerHTML =
       `<div class="msg">Couldn't load <b>${DATA_FILE}</b>. Check the file is uploaded next to index.html.
        (Opening index.html straight from your computer won't work. View it on the GitHub Pages link instead.)</div>`;
   });
