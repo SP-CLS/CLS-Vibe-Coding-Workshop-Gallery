@@ -1,0 +1,795 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="description" content="Direct Ophthalmoscopy Explorer — Clinical Optometry 3, Singapore Polytechnic">
+<title>Direct Ophthalmoscopy Explorer — Clinical Optometry 3</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e12;
+    --surface: #111820;
+    --surface2: #182030;
+    --border: rgba(120,180,255,0.12);
+    --border2: rgba(120,180,255,0.25);
+    --accent: #4da8f5;
+    --accent2: #7ec8ff;
+    --text: #d0e8ff;
+    --text2: #7a9ec0;
+    --text3: #3a6080;
+    --green: #4ec9a0;
+    --amber: #f0b84a;
+    --red: #f07060;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --torch-r: 90;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* HEADER */
+  header {
+    width: 100%; max-width: 1100px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 1.5rem 0;
+  }
+  .logo { font-size: 11px; font-family: var(--mono); color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; }
+  .module-tag { font-size: 11px; font-family: var(--mono); color: var(--accent); border: 1px solid var(--border2); padding: 3px 10px; border-radius: 3px; }
+
+  /* MAIN LAYOUT */
+  main {
+    width: 100%; max-width: 1100px;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 16px;
+    padding: 1rem 1.5rem 2rem;
+  }
+
+  /* GAME PANEL */
+  .game-panel {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  .case-info {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .case-title { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .case-subtitle { font-size: 12px; font-family: var(--mono); color: var(--text2); margin-top: 4px; }
+
+  .stats-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat-pill {
+    font-size: 11px; font-family: var(--mono); padding: 4px 10px;
+    border: 1px solid var(--border); border-radius: 2px; color: var(--text2);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stat-pill .val { color: var(--accent); font-weight: 700; }
+  .stat-pill.warn .val { color: var(--amber); }
+  .stat-pill.good .val { color: var(--green); }
+
+  /* CANVAS WRAPPER */
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #000;
+    cursor: none;
+  }
+  .canvas-wrap canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  #fundusCanvas { z-index: 1; }
+  #blurCanvas   { z-index: 2; }
+  #fogCanvas    { z-index: 3; }
+  #uiCanvas     { z-index: 4; }
+
+  /* LENS DIAL */
+  .lens-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .lens-label { font-size: 11px; font-family: var(--mono); color: var(--text2); flex-shrink: 0; }
+  .lens-dial {
+    display: flex; align-items: center; gap: 0;
+    border: 1px solid var(--border2); border-radius: 3px; overflow: hidden; flex-shrink: 0;
+  }
+  .lens-btn {
+    width: 30px; height: 30px; background: transparent; border: none;
+    color: var(--text2); font-size: 16px; cursor: pointer; font-family: var(--mono);
+    transition: background 0.12s, color 0.12s; display: flex; align-items: center; justify-content: center;
+  }
+  .lens-btn:hover { background: var(--surface2); color: var(--text); }
+  .lens-btn:active { background: var(--border2); }
+  .lens-readout {
+    min-width: 58px; text-align: center; font-family: var(--mono); font-size: 13px;
+    font-weight: 700; color: var(--accent2); padding: 0 6px;
+    border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    line-height: 30px;
+  }
+  .lens-readout.focused { color: var(--green); }
+  .lens-readout.blurry  { color: var(--amber); }
+  .lens-readout.very-blurry { color: var(--red); }
+  .focus-hint {
+    font-size: 10px; font-family: var(--mono); color: var(--text3);
+    transition: color 0.3s; white-space: nowrap;
+  }
+  .focus-hint.focused { color: var(--green); }
+  .focus-hint.blurry  { color: var(--amber); }
+
+  .torch-label {
+    position: absolute; bottom: 12px; left: 12px; z-index: 10;
+    font-size: 10px; font-family: var(--mono); color: var(--text3);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .torch-indicator { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); opacity: 0.7; }
+
+  /* PROGRESS BAR */
+  .progress-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .progress-label { font-size: 11px; font-family: var(--mono); color: var(--text3); display: flex; justify-content: space-between; }
+  .progress-bar { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+  .progress-fill.complete { background: var(--green); }
+
+  /* DILATION TOGGLE */
+  .dilation-row { display: flex; align-items: center; gap: 12px; }
+  .dilation-label { font-size: 11px; font-family: var(--mono); color: var(--text2); }
+  .toggle-group { display: flex; gap: 0; border: 1px solid var(--border2); border-radius: 3px; overflow: hidden; }
+  .toggle-btn {
+    font-size: 11px; font-family: var(--mono); padding: 5px 12px;
+    background: transparent; border: none; color: var(--text3); cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toggle-btn.active { background: var(--surface2); color: var(--accent2); }
+  .toggle-btn:hover:not(.active) { color: var(--text2); }
+
+  /* SIDEBAR */
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+
+  .sidebar-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem;
+  }
+  .section-head { font-size: 10px; font-family: var(--mono); color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+
+  /* FINDINGS LIST */
+  .finding-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .finding-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .finding-icon {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; flex-shrink: 0; margin-top: 1px;
+    border: 1.5px solid;
+  }
+  .finding-icon.found { background: rgba(78,201,160,0.15); border-color: var(--green); color: var(--green); }
+  .finding-icon.missed { background: rgba(240,112,96,0.1); border-color: var(--red); color: var(--red); }
+  .finding-icon.pending { background: transparent; border-color: var(--text3); color: var(--text3); }
+  .finding-name { color: var(--text); font-weight: 500; line-height: 1.3; }
+  .finding-desc { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.4; font-family: var(--mono); }
+
+  /* INSTRUCTION */
+  .instruction-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+    font-family: var(--mono);
+  }
+
+  /* CDR TOOL */
+  .cdr-tool { display: flex; flex-direction: column; gap: 8px; }
+  .cdr-sliders { display: flex; flex-direction: column; gap: 8px; }
+  .slider-row { display: flex; align-items: center; gap: 8px; font-size: 11px; font-family: var(--mono); color: var(--text2); }
+  .slider-row label { width: 50px; flex-shrink: 0; }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .slider-row span { width: 30px; text-align: right; color: var(--accent); font-weight: 700; }
+  .cdr-result { text-align: center; font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--accent2); padding: 8px; background: var(--surface2); border-radius: 4px; }
+  .cdr-label { font-size: 10px; color: var(--text3); text-align: center; margin-top: 2px; }
+
+  /* OVERLAY SCREENS */
+  .overlay {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: flex-start; justify-content: center;
+    background: rgba(5,8,14,0.95);
+    font-family: var(--sans);
+    overflow-y: auto;
+    padding: 2rem 1rem;
+  }
+  .overlay-box {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 2.5rem;
+    max-width: 480px; width: 90%;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .overlay-tag { font-size: 10px; font-family: var(--mono); color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
+  .overlay-title { font-size: 28px; font-weight: 700; color: var(--text); line-height: 1.2; margin-bottom: 8px; }
+  .overlay-sub { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 24px; }
+  .btn {
+    display: inline-block; padding: 10px 28px;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 4px;
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.05em;
+    transition: opacity 0.15s;
+    text-transform: uppercase;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn.secondary { background: transparent; border: 1px solid var(--border2); color: var(--text2); margin-left: 8px; }
+  .btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; text-align: left; }
+  .result-item { background: var(--surface2); border-radius: 4px; padding: 8px 12px; }
+  .result-item .rl { font-size: 10px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .result-item .rv { font-size: 18px; font-weight: 700; color: var(--accent2); }
+  .result-item .rv.good { color: var(--green); }
+  .result-item .rv.warn { color: var(--amber); }
+  .result-item .rv.bad { color: var(--red); }
+
+  .finding-reveal { text-align: left; margin: 12px 0; }
+  .fr-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; font-size: 12px; border-bottom: 1px solid var(--border); }
+  .fr-item:last-child { border-bottom: none; }
+  .fr-icon { font-size: 14px; width: 20px; text-align: center; }
+
+  /* NOTIFICATION */
+  .notif {
+    position: fixed; top: 20px; right: 20px; z-index: 200;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--green);
+    border-radius: 4px;
+    padding: 10px 16px;
+    font-size: 12px; font-family: var(--mono); color: var(--text);
+    max-width: 280px;
+    transform: translateX(320px);
+    transition: transform 0.25s ease;
+  }
+  .notif.show { transform: translateX(0); }
+  .notif.warn { border-left-color: var(--amber); }
+
+  /* TIMER */
+  .timer-display { font-size: 32px; font-family: var(--mono); font-weight: 700; color: var(--accent2); }
+  .timer-display.urgent { color: var(--amber); }
+  .timer-display.critical { color: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{ opacity:1 } 50%{ opacity:0.5 } }
+
+  /* STAMP CURSOR */
+  .stamp-cursor {
+    position: fixed; pointer-events: none; z-index: 300;
+    font-size: 20px; transform: translate(-50%, -50%);
+    display: none;
+  }
+</style>
+<!-- ==== XV STYLE START: scoped to .xv / .xv-panel / .xv-app, copied into the explorer by build-merged.sh ==== -->
+<style id="xv-style">
+  .xv-app { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: 100%; min-height: 0; }
+  @media (max-width: 820px) { .xv-app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height: auto; } }
+
+  .xv {
+    --xv-bg-top: #b9c2d0; --xv-bg-bottom: #e6e9ee; --xv-ink: #1b2330; --xv-pill: #1d2535; --xv-pill-ink: #f3f5f8;
+    --xv-accent: #3d6fb6; --xv-leader: #22375c; --xv-card: #ffffffee;
+    position: relative; overflow: hidden; min-height: 360px;
+    background: linear-gradient(var(--xv-bg-top), var(--xv-bg-bottom));
+    color: var(--xv-ink);
+  }
+  @media (prefers-color-scheme: dark) {
+    .xv:not(.xv-dark) { --xv-bg-top: #1c2230; --xv-bg-bottom: #3a4252; --xv-ink: #e8ebf0; --xv-pill: #0e131c; --xv-leader: #c9d6ee; --xv-card: #1a202bee; }
+  }
+  /* dark theme matching the Direct Ophthalmoscopy Explorer */
+  /* the room is lit (light backdrop) so the black instrument stands out; labels and cards stay dark */
+  .xv.xv-dark { --xv-bg-top: #c3ccd8; --xv-bg-bottom: #eef1f5; --xv-ink: #d0e8ff; --xv-pill: #182030; --xv-pill-ink: #d0e8ff;
+    --xv-accent: #4da8f5; --xv-leader: #1d3461; --xv-card: #111820f0; font-family: inherit; }
+  .xv.xv-dark .xv-title { color: #1b2330; }
+  .xv.xv-dark button { border: 1px solid rgba(120,180,255,0.25); }
+  .xv canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .xv canvas:active { cursor: grabbing; }
+  .xv canvas.hot { cursor: pointer; }
+  .xv button { font: inherit; padding: 6px 12px; border-radius: 999px; border: 0; background: var(--xv-pill); color: var(--xv-pill-ink); cursor: pointer; }
+  .xv button:focus-visible { outline: 2px solid var(--xv-accent); outline-offset: 2px; }
+  .xv-title { position: absolute; top: 12px; left: 14px; margin: 0; font-size: 15px; font-weight: 700; pointer-events: none; }
+  .xv-title small { display: block; font-weight: 500; font-size: 12px; opacity: .7; }
+  .xv-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .xv-labels svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .xv-labels line { stroke: var(--xv-leader); stroke-width: 1.5; }
+  .xv-labels circle { fill: #fff; stroke: var(--xv-leader); stroke-width: 2; }
+  .xv-labels .on circle { fill: var(--xv-accent); }
+  .xv .label { position: absolute; top: 0; left: 0; pointer-events: auto; white-space: nowrap; font-size: 12.5px; font-weight: 600;
+    padding: 3px 12px; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: background .15s; }
+  .xv .label.on { background: var(--xv-accent); }
+  .xv-card { position: absolute; left: 12px; bottom: 12px; max-width: min(340px, calc(100% - 24px)); box-sizing: border-box;
+    padding: 14px 16px; border-radius: 12px; background: var(--xv-card); color: var(--xv-ink); box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
+  .xv-card h2 { margin: 0 28px 6px 0; font-size: 15px; }
+  .xv-card p { margin: 0; }
+  .xv-card button { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; line-height: 1; }
+  .xv-bar { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
+  .xv-bar button { font-size: 12.5px; padding: 5px 11px; }
+
+  .xv-panel { --p-accent: #1d3461; --p-rule: #d5d8e0; --p-chip: #fff; --p-chip-on: #e4e9f2; --p-ink: #1b2330; --p-bg: #fff;
+    color: var(--p-ink); background: var(--p-bg); padding: 16px 20px 24px; overflow-y: auto; box-sizing: border-box; }
+  @media (prefers-color-scheme: dark) {
+    .xv-panel:not(.xv-dark) { --p-accent: #c9d6ee; --p-rule: #3c4454; --p-chip: #232a36; --p-chip-on: #34405a; --p-ink: #e8ebf0; --p-bg: #1a202b; }
+  }
+  .xv-panel.xv-dark { --p-accent: #7ec8ff; --p-rule: rgba(120,180,255,0.25); --p-chip: #182030; --p-chip-on: #1f3350; --p-ink: #d0e8ff; --p-bg: #111820;
+    font-family: inherit; border-left: 1px solid rgba(120,180,255,0.12); }
+  .xv-panel.xv-dark .chips button, .xv-panel.xv-dark .step button { font-family: inherit; }
+  .xv-panel h2 { display: flex; align-items: center; gap: 12px; margin: 22px 0 2px; font-size: 15px; font-weight: 700; color: var(--p-accent); }
+  .xv-panel h2:first-child { margin-top: 2px; }
+  .xv-panel h2::after { content: ""; flex: 1; height: 1px; background: var(--p-rule); }
+  .xv-panel .ctl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 14px; font-weight: 600; align-items: center; }
+  .xv-panel .ctl > input[type=range], .xv-panel .ctl > .chips, .xv-panel .ctl > .hint { grid-column: 1 / -1; }
+  .xv-panel input[type=range] { width: 100%; margin: 0; accent-color: var(--p-accent); }
+  .xv-panel output { font: 12.5px ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .xv-panel .hint { font-weight: 400; font-size: 12.5px; opacity: .75; margin: -2px 0 0; }
+  .xv-panel .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .xv-panel .chips button, .xv-panel .step button { font: 12.5px system-ui, sans-serif; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--p-rule); background: var(--p-chip); color: var(--p-ink); }
+  .xv-panel .chips button[aria-pressed="true"] { background: var(--p-chip-on); border-color: var(--p-accent); font-weight: 700; }
+  .xv-panel .step { display: flex; gap: 6px; }
+  .xv-panel .sw { width: 40px; height: 22px; border-radius: 999px; border: 1px solid var(--p-rule); background: var(--p-chip); position: relative; cursor: pointer; padding: 0; }
+  .xv-panel .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--p-ink); opacity: .5; transition: transform .15s; }
+  .xv-panel .sw[aria-checked="true"] { background: var(--p-accent); border-color: var(--p-accent); }
+  .xv-panel .sw[aria-checked="true"]::after { transform: translateX(18px); background: var(--p-bg); opacity: 1; }
+  .xv-panel button:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+</style>
+<!-- ==== XV STYLE END ==== -->
+<!-- ==== AP STYLE START: 3D approach (warm-up case), copied into the explorer by build-merged.sh ==== -->
+<style id="ap3-style">
+  .ap3 { position: fixed; inset: 0; z-index: 150; display: none; background: rgba(5,8,14,0.97); overflow-y: auto;
+    font-family: var(--sans); color: var(--text); padding: 16px; box-sizing: border-box; }
+  .ap3.on { display: flex; align-items: flex-start; justify-content: center; }
+  .ap3 *, .ap3 *::before, .ap3 *::after { box-sizing: border-box; }
+  .ap3-loading { margin: auto; font: 13px var(--mono); color: var(--text2); }
+  .ap3-box { display: grid; grid-template-columns: minmax(0, 660px) 300px; gap: 18px; width: min(1000px, 100%);
+    background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; padding: 18px; }
+  @media (max-width: 900px) { .ap3-box { grid-template-columns: minmax(0, 1fr); } }
+  .ap3-head { grid-column: 1 / -1; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .ap3-tag { font: 10px var(--mono); color: var(--accent); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+  .ap3-title { font-size: 20px; font-weight: 700; }
+  .ap3-sub { font: 11px var(--mono); color: var(--text2); margin-top: 3px; }
+  .ap3-timer { font: 700 20px var(--mono); color: var(--accent2); }
+  .ap3-left { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  /* main 3D side view, with the eye view floating in its top right corner */
+  .ap3-stage { position: relative; width: 100%; aspect-ratio: 16 / 11; border-radius: 8px; overflow: hidden; background: #e9ebef; touch-action: none; }
+  .ap3-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ap3-stagecap { position: absolute; left: 10px; top: 10px; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    color: #3d4a5c; background: rgba(255,255,255,.75); padding: 3px 8px; border-radius: 999px; }
+  .ap3-eyebox { position: absolute; top: 10px; right: 10px; width: 36%; max-width: 250px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .ap3-eyecap { font: 10px var(--mono); color: #3d4a5c; background: rgba(255,255,255,.75); padding: 2px 8px; border-radius: 999px; }
+  .ap3-view { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 4px #05070a, 0 6px 18px rgba(0,0,0,.35); cursor: crosshair; touch-action: none; }
+  .ap3-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ap3-view .ap3-fade { position: absolute; inset: 0; background: rgb(145,52,32); opacity: 0; pointer-events: none; }
+  .ap3-view.ready { box-shadow: 0 0 0 4px var(--green), 0 6px 18px rgba(0,0,0,.35); }
+  .ap3-actions { position: absolute; left: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .ap3 .ap3-actions button { background: rgba(17,24,32,.88); color: var(--text); border-color: rgba(17,24,32,.9); padding: 7px 11px; }
+  .ap3 .ap3-actions button.done { background: rgba(78,201,160,.92); border-color: transparent; color: #08261c; cursor: default; }
+  .ap3-say { position: absolute; transform: translate(-50%, -100%); max-width: 46%; font: 11px/1.4 var(--sans); color: #1b2330;
+    background: #fff; padding: 6px 10px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.2); pointer-events: none; }
+  /* the hand-on-the-wall step: pulsing button in the view, and a big call-to-action in the panel */
+  @keyframes ap3-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240,184,74,.75); } 50% { box-shadow: 0 0 0 7px rgba(240,184,74,0); } }
+  .ap3 .ap3-actions button.next { background: var(--amber); border-color: var(--amber); color: #2a1d05; font-weight: 700; animation: ap3-pulse 1.4s ease-in-out infinite; }
+  .ap3 .ap3-handcta { width: 100%; padding: 11px 10px; font-size: 12px; font-weight: 700; background: var(--amber); border-color: var(--amber); color: #2a1d05;
+    animation: ap3-pulse 1.4s ease-in-out infinite; }
+  .ap3 .ap3-handcta:hover:not(:disabled) { color: #2a1d05; border-color: #fff; }
+  .ap3 .ap3-handmark { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: none; border: 0; padding: 0; font-size: 26px; line-height: 1; cursor: pointer; }
+  .ap3 .ap3-handmark::before { content: ""; position: absolute; top: -8px; width: 46px; height: 46px; border-radius: 50%;
+    border: 3px solid var(--amber); background: rgba(240,184,74,.25); animation: ap3-pulse 1.4s ease-in-out infinite; }
+  .ap3 .ap3-handmark span { position: relative; font: 700 10px var(--mono); color: #2a1d05; background: var(--amber); padding: 2px 6px; border-radius: 999px; white-space: nowrap; margin-top: 10px; }
+  .ap3-handwhy { font: 11px/1.5 var(--mono); color: var(--amber); margin-top: 6px; }
+  @media (prefers-reduced-motion: reduce) { .ap3 .ap3-actions button.next, .ap3 .ap3-handcta { animation: none; } }
+  .ap3-say-you { background: #182030; color: #d0e8ff; max-width: 52%; }
+  .ap3-say-you::after { border-top-color: #182030 !important; }
+  .ap3-say::after { content: ""; position: absolute; left: 50%; bottom: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; transform: translateX(-50%); }
+  .ap3-hint { font: 12px/1.55 var(--mono); color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; min-height: 42px; }
+  .ap3-hint b { color: var(--accent2); }
+  .ap3-warn { color: var(--amber); }
+  .ap3-panel { display: flex; flex-direction: column; gap: 12px; font: 11px var(--mono); color: var(--text2); min-width: 0; }
+  .ap3-sec { border-top: 1px solid var(--border); padding-top: 10px; }
+  .ap3-sec:first-child { border-top: 0; padding-top: 0; }
+  .ap3-lab { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .ap3-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ap3 button { font: 11px var(--mono); color: var(--text2); background: transparent; border: 1px solid var(--border2); border-radius: 4px; padding: 6px 9px; cursor: pointer; }
+  .ap3 button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent2); }
+  .ap3 button[aria-pressed="true"] { background: rgba(77,168,245,.15); color: var(--accent2); border-color: var(--accent); }
+  .ap3 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ap3 button:disabled { opacity: .45; cursor: not-allowed; }
+  .ap3-big { font: 700 18px var(--mono); color: var(--accent2); min-width: 72px; text-align: center; }
+  .ap3-big.minus { color: var(--red); }
+  .ap3 input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0 0; }
+  .ap3-check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ap3-check li { display: flex; align-items: center; gap: 8px; color: var(--text2); }
+  .ap3-check li::before { content: ""; flex: 0 0 12px; height: 12px; border: 1px solid var(--border2); border-radius: 3px; }
+  .ap3-check li.done { color: var(--green); }
+  .ap3-check li.done::before { background: var(--green); border-color: var(--green); box-shadow: inset 0 0 0 2px var(--surface); }
+  .ap3-check li.now { color: var(--text); }
+  .ap3-note { font: 11px/1.55 var(--mono); color: var(--text); border-left: 2px solid var(--green); padding: 2px 0 2px 10px; min-height: 18px; }
+  .ap3-back { width: 100%; }
+</style>
+<!-- ==== AP STYLE END ==== -->
+<!-- ==== XV IMPORTMAP START ==== -->
+
+<!-- ==== XV IMPORTMAP END ==== -->
+<!-- ==== TOUR STYLE START: instrument tour overlay (build-merged.sh) ==== -->
+<style id="tour-style">
+  #instrumentOverlay { position: fixed; inset: 0; z-index: 200; display: none; flex-direction: column; background: var(--bg); font-family: var(--sans); }
+  #instrumentOverlay .it-head { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  #instrumentOverlay .it-head .overlay-tag { margin: 0 0 2px; }
+  #instrumentOverlay .it-title { font-size: 18px; font-weight: 700; color: var(--text); }
+  #instrumentOverlay .it-sub { font-size: 12px; font-family: var(--mono); color: var(--text2); }
+  #instrumentOverlay .it-head .btn { margin-left: auto; flex-shrink: 0; }
+  #instrumentOverlay .it-body { flex: 1; min-height: 0; overflow: auto; }
+  #instrumentOverlay .it-msg { padding: 40px 24px; font-family: var(--mono); font-size: 13px; color: var(--text2); text-align: center; }
+  #instrumentOverlay .xv-title { font-size: 0; }   /* the tour header already names the view; keep the hint line */
+  #instrumentOverlay .xv-title small { font: 11px var(--mono); opacity: .8; }
+</style>
+<!-- ==== TOUR STYLE END ==== -->
+</head>
+<body>
+
+<div class="stamp-cursor" id="stampCursor">📍</div>
+<div class="notif" id="notif"></div>
+
+<!-- INTRO OVERLAY -->
+<div class="overlay" id="introOverlay">
+  <div class="overlay-box">
+    <div class="overlay-tag">Clinical Optometry 3</div>
+    <div class="overlay-title">Direct Ophthalmoscopy Explorer</div>
+    <div class="overlay-sub">
+      You're examining a patient's fundus through an ophthalmoscope.
+      Move your beam to explore — but only what you illuminate can be seen.
+      <br><br>
+      <strong style="color:var(--text)">Systematically scan all quadrants.</strong>
+      Flag every finding you spot. Miss nothing.
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;text-align:left;margin:0 0 24px;font-size:12px;font-family:var(--mono);color:var(--text2)">
+      <div>🖱 <span style="color:var(--text)">Move</span> — hover to illuminate</div>
+      <div>🖱 <span style="color:var(--text)">Click</span> — stamp a finding when you see it</div>
+      <div>🔘 <span style="color:var(--text)">Dilation</span> — toggle pupil size (affects beam width)</div>
+      <div>🖱 <span style="color:var(--text)">Scroll</span> — adjust lens wheel power</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <!-- instrument tour card (build-merged.sh) -->
+      <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border2);border-radius:4px;background:var(--surface2)">
+        <div style="flex:1">
+          <div style="font-size:11px;font-family:var(--mono);color:var(--green);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px">Instrument Tour</div>
+          <div style="font-size:11px;font-family:var(--mono);color:var(--text2);line-height:1.6">Explore a 3D direct ophthalmoscope before you examine. Click each part to learn what it does, and try the lens wheel, apertures and filters.</div>
+        </div>
+        <button class="btn" style="flex-shrink:0;align-self:center;background:var(--green);border-color:var(--green)">Open</button>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border2);border-radius:4px;background:var(--surface2)">
+        <div style="flex:1">
+          <div style="font-size:11px;font-family:var(--mono);color:var(--accent2);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px">Learning Mode</div>
+          <div style="font-size:11px;font-family:var(--mono);color:var(--text2);line-height:1.6">Areas you've illuminated remain visible. Build up a mental map as you scan — good for first-time exploration.</div>
+        </div>
+        <button class="btn" style="flex-shrink:0;align-self:center">Select</button>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border2);border-radius:4px;background:var(--surface2)">
+        <div style="flex:1">
+          <div style="font-size:11px;font-family:var(--mono);color:var(--amber);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px">Realism Mode</div>
+          <div style="font-size:11px;font-family:var(--mono);color:var(--text2);line-height:1.6">Only the spot under the beam is visible at any moment — just like a real ophthalmoscope. Nothing is retained once you move away. Trains visual memory.</div>
+        </div>
+        <button class="btn" style="flex-shrink:0;align-self:center;background:var(--amber);border-color:var(--amber)">Select</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TIPS OVERLAY -->
+<div class="overlay" id="tipsOverlay" style="display:none">
+  <div class="overlay-box" style="max-width:520px">
+    <div class="overlay-tag">Before you begin</div>
+    <div class="overlay-title" style="font-size:22px;margin-bottom:16px">How to navigate the fundus</div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px">
+
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:12px;background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--amber);border-radius:4px">
+        <div style="font-size:22px;flex-shrink:0;line-height:1">①</div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--amber);font-family:var(--mono);margin-bottom:4px">Dial in your focus first</div>
+          <div style="font-size:12px;font-family:var(--mono);color:var(--text2);line-height:1.7">Before you try to identify anything, use the lens wheel (or scroll) to bring the image into sharp focus. Find a vessel and adjust until its edges are crisp and clear. The correct power compensates for the patient's refractive error — a blurry image will cause you to miss subtle findings.</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:4px">
+        <div style="font-size:22px;flex-shrink:0;line-height:1">②</div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);font-family:var(--mono);margin-bottom:4px">Find a blood vessel</div>
+          <div style="font-size:12px;font-family:var(--mono);color:var(--text2);line-height:1.7">Once focused, scan slowly until you see a dark line against the red reflex — that is a retinal vessel. It does not matter which one you find first.</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:4px">
+        <div style="font-size:22px;flex-shrink:0;line-height:1">③</div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);font-family:var(--mono);margin-bottom:4px">Trace towards the bifurcations</div>
+          <div style="font-size:12px;font-family:var(--mono);color:var(--text2);line-height:1.7">Follow the vessel and watch for where it splits into two branches — a bifurcation. The branches always point <em style="color:var(--accent2)">away</em> from the optic disc. Turn around and follow the vessel in the opposite direction — towards where the branches converge — and you will arrive at the disc.</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:4px">
+        <div style="font-size:22px;flex-shrink:0;line-height:1">④</div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);font-family:var(--mono);margin-bottom:4px">Anchor at the disc, then sweep outward</div>
+          <div style="font-size:12px;font-family:var(--mono);color:var(--text2);line-height:1.7">Once you locate the disc, use it as your landmark. Trace each arcade vessel outward — superior temporal, inferior temporal, then the nasal vessels. Finally, move two disc diameters temporal to find the macula.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <button class="btn" id="beginExamBtn" style="width:100%;padding:12px;font-size:13px">
+      Begin Examination
+    </button>
+    <button class="btn secondary" style="width:100%;margin:8px 0 0;padding:10px;font-size:12px">← Back to title</button>
+  </div>
+</div>
+
+<!-- CASE SELECTOR OVERLAY (learning mode only) -->
+<div class="overlay" id="caseSelectorOverlay" style="display:none">
+  <div class="overlay-box" style="max-width:520px;text-align:left">
+    <div class="overlay-tag">Learning Mode</div>
+    <div class="overlay-title" style="font-size:22px;margin-bottom:6px">Select cases</div>
+    <div style="font-size:12px;font-family:var(--mono);color:var(--text2);margin-bottom:18px;line-height:1.6">Choose which cases to include in this session. Cases will run in the order selected. All cases are selected by default.</div>
+
+    <div id="caseCheckboxList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px"></div>
+
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button style="font-size:11px;font-family:var(--mono);padding:5px 12px;background:transparent;border:1px solid var(--border2);border-radius:3px;color:var(--text2);cursor:pointer">Select all</button>
+      <button style="font-size:11px;font-family:var(--mono);padding:5px 12px;background:transparent;border:1px solid var(--border2);border-radius:3px;color:var(--text2);cursor:pointer">Clear all</button>
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="startSelectedBtn" style="flex:1;padding:12px;font-size:13px">Begin Examination</button>
+      <button class="btn secondary" style="padding:12px">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- APPROACH OVERLAY — interactive anterior eye approach for case 6 -->
+<div class="overlay" id="approachOverlay" style="display:none;align-items:center;justify-content:center;padding:1rem">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:600px">
+
+    <div style="display:flex;align-items:baseline;justify-content:space-between;width:100%">
+      <div>
+        <div style="font-size:10px;font-family:var(--mono);color:var(--accent);letter-spacing:0.12em;text-transform:uppercase">Approach the patient</div>
+        <div style="font-size:11px;font-family:var(--mono);color:var(--text2);margin-top:3px" id="approachHint">Select an aperture, then move the torch over the eye</div>
+      </div>
+      <div id="approachTimerDisplay" style="font-size:20px;font-family:var(--mono);font-weight:700;color:var(--accent2);display:none">3:30</div>
+    </div>
+
+    <!-- Main canvas -->
+    <canvas id="approachCanvas" width="560" height="340" style="border-radius:8px;border:1px solid var(--border);background:#0a0e12;display:block;width:100%;cursor:none;touch-action:none"></canvas>
+
+    <!-- Controls row -->
+    <div style="display:flex;gap:10px;width:100%;align-items:stretch;flex-wrap:wrap">
+
+      <!-- Aperture selector -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;flex:1;min-width:140px">
+        <div style="font-size:9px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Aperture</div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <button class="ap-btn" id="ap_large" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:transparent;border:1px solid var(--border2);border-radius:4px;color:var(--text2);font-family:var(--mono);font-size:11px;cursor:pointer;text-align:left">
+            <span style="width:18px;height:18px;border-radius:50%;border:2px solid currentColor;display:inline-flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;background:currentColor;border-radius:50%"></span></span> Large
+          </button>
+          <button class="ap-btn" id="ap_medium" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:transparent;border:1px solid var(--border2);border-radius:4px;color:var(--text2);font-family:var(--mono);font-size:11px;cursor:pointer;text-align:left">
+            <span style="width:18px;height:18px;border-radius:50%;border:2px solid currentColor;display:inline-flex;align-items:center;justify-content:center"><span style="width:8px;height:8px;background:currentColor;border-radius:50%"></span></span> Medium
+          </button>
+          <button class="ap-btn" id="ap_small" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:transparent;border:1px solid var(--border2);border-radius:4px;color:var(--text2);font-family:var(--mono);font-size:11px;cursor:pointer;text-align:left">
+            <span style="width:18px;height:18px;border-radius:50%;border:2px solid currentColor;display:inline-flex;align-items:center;justify-content:center"><span style="width:4px;height:4px;background:currentColor;border-radius:50%"></span></span> Small
+          </button>
+        </div>
+      </div>
+
+      <!-- Rotary lens dial -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;flex:1;min-width:140px;display:flex;flex-direction:column;align-items:center;gap:6px">
+        <div style="font-size:9px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;align-self:flex-start">Lens wheel</div>
+        <canvas id="dialCanvas" width="100" height="100" style="cursor:pointer;touch-action:none"></canvas>
+        <div style="font-size:13px;font-family:var(--mono);font-weight:700;color:var(--accent2)" id="approachLensReadout">+10 D</div>
+        <div style="display:flex;gap:4px">
+          <button style="width:28px;height:28px;background:var(--surface);border:1px solid var(--border2);border-radius:3px;color:var(--text2);font-size:16px;cursor:pointer;font-family:var(--mono)">−</button>
+          <button style="width:28px;height:28px;background:var(--surface);border:1px solid var(--border2);border-radius:3px;color:var(--text2);font-size:16px;cursor:pointer;font-family:var(--mono)">+</button>
+        </div>
+      </div>
+
+      <!-- Status / proceed -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;flex:1.5;min-width:160px;display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div>
+          <div style="font-size:9px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px">Status</div>
+          <div id="approachStatus" style="font-size:11px;font-family:var(--mono);color:var(--text2);line-height:1.6">Point the torch at the patient's eye</div>
+        </div>
+        <button id="approachProceedBtn" disabled="" style="width:100%;padding:9px;background:var(--accent);border:none;border-radius:4px;color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;cursor:not-allowed;opacity:0.35;transition:opacity 0.2s">
+          Enter fundus view →
+        </button>
+        <button class="btn secondary" style="width:100%;margin:8px 0 0;padding:8px;font-size:11px">← Back to title</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div class="overlay" id="resultOverlay" style="display:none">
+  <div class="overlay-box">
+    <div class="overlay-tag" id="resultTag">Case Complete</div>
+    <div class="overlay-title" id="resultTitle">Examination over</div>
+    <div class="result-grid" id="resultGrid"></div>
+    <div class="finding-reveal" id="findingReveal"></div>
+    <div style="margin-top:16px">
+      <button class="btn" id="resultNextBtn">Next Case</button>
+      <button class="btn secondary">Retry</button>
+      <button class="btn secondary" id="resultTitleBtn">← Title</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">Clinical Optometry 3</div>
+  <div class="module-tag">Fundus Examination</div>
+</header>
+
+<main>
+  <div class="game-panel">
+    <div class="case-info">
+      <div>
+        <div class="case-title" id="caseTitle">Case 1 of 4</div>
+        <div class="case-subtitle" id="caseSubtitle">Patient: 58F — Loading...</div>
+        <div id="caseCitation" style="font-size:10px;font-family:var(--mono);color:var(--text3);margin-top:5px;line-height:1.5;display:none">
+          <span style="color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;font-size:9px">Image source — </span><span id="citationText"></span>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="timer-display" id="timerDisplay">2:30</div>
+        <div style="font-size:10px;font-family:var(--mono);color:var(--text3);margin-top:2px">time remaining</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-pill" id="coveragePill">Coverage <span class="val" id="coverageVal">0%</span></div>
+      <div class="stat-pill" id="findingsPill">Findings <span class="val" id="findingsVal">0 / ?</span></div>
+      <div class="stat-pill warn" id="dilationPill">Pupil <span class="val" id="dilationVal">Undilated</span></div>
+      <div class="stat-pill" id="modePill">Mode <span class="val" id="modeVal">—</span></div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="fundusCanvas"></canvas>
+      <canvas id="blurCanvas"></canvas>
+      <canvas id="fogCanvas"></canvas>
+      <canvas id="uiCanvas"></canvas>
+      <div class="torch-label"><div class="torch-indicator"></div>Direct ophthalmoscope beam &nbsp;·&nbsp; Scroll to adjust lens</div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">Area explored</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--accent)" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="dilation-row">
+      <div class="dilation-label">Pupil dilation:</div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btnUndilated">Undilated (3mm)</button>
+        <button class="toggle-btn" id="btnDilated">Dilated (8mm)</button>
+      </div>
+    </div>
+
+    <div class="lens-row">
+      <div class="lens-label">Lens wheel:</div>
+      <div class="lens-dial">
+        <button class="lens-btn" title="Decrease power">−</button>
+        <div class="lens-readout very-blurry" id="lensReadout">+10 D</div>
+        <button class="lens-btn" title="Increase power">+</button>
+      </div>
+      <div class="focus-hint" id="focusHint">Adjust to focus</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <div class="instruction-box" id="instructionBox">
+      Move your beam systematically across all four quadrants. When you see an abnormality, click to stamp and flag it.
+    </div>
+
+    <button id="completeBtn" style="width:100%;padding:11px;background:transparent;border:1px solid var(--border2);border-radius:4px;
+             color:var(--accent2);font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:0.06em;
+             text-transform:uppercase;cursor:pointer;transition:background 0.15s,border-color 0.15s;margin-bottom:4px">
+      Complete Examination
+    </button>
+
+    <button style="width:100%;padding:8px;background:transparent;border:1px solid var(--border);border-radius:4px;
+             color:var(--text3);font-family:var(--mono);font-size:11px;letter-spacing:0.06em;
+             text-transform:uppercase;cursor:pointer;transition:color 0.15s,border-color 0.15s;margin-bottom:4px">
+      ← Return to Title
+    </button>
+
+    <div class="sidebar-section">
+      <div class="section-head">Findings checklist</div>
+      <div id="findingsList"></div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-head">Cup-to-disc ratio</div>
+      <div class="cdr-tool">
+        <div class="cdr-sliders">
+          <div class="slider-row">
+            <label>Disc ⌀</label>
+            <input type="range" min="1" max="5" value="3" step="0.1" id="discSlider">
+            <span id="discVal">3.0</span>
+          </div>
+          <div class="slider-row">
+            <label>Cup ⌀</label>
+            <input type="range" min="0" max="5" value="1.2" step="0.1" id="cupSlider">
+            <span id="cupVal">1.2</span>
+          </div>
+        </div>
+        <div class="cdr-result" id="cdrResult">0.40</div>
+        <div class="cdr-label" id="cdrLabel">Within normal limits (≤ 0.5)</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-head">Quadrant coverage</div>
+      <div id="quadrantDisplay" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div class="quad-cell" id="qSN">Superior nasal</div>
+        <div class="quad-cell" id="qST">Superior temporal</div>
+        <div class="quad-cell" id="qIN">Inferior nasal</div>
+        <div class="quad-cell" id="qIT">Inferior temporal</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+
+<!-- ==== TOUR MARKUP START: instrument tour overlay (build-merged.sh) ==== -->
+<div id="instrumentOverlay" role="dialog" aria-modal="true" aria-labelledby="itTitle">
+  <div class="it-head">
+    <div>
+      <div class="overlay-tag">Clinical Optometry 3</div>
+      <div class="it-title" id="itTitle">Instrument Tour</div>
+      <div class="it-sub">Know each part of the direct ophthalmoscope before you use it.</div>
+    </div>
+    <button class="btn secondary">← Back to title</button>
+  </div>
+  <div class="it-body">
+    <div class="xv-app"><div id="itStage"></div><aside id="itPanel"></aside></div>
+  </div>
+</div>
+<!-- ==== TOUR MARKUP END ==== -->
+<!-- ==== XV MODULE START ==== -->
+
+<!-- ==== XV MODULE END ==== -->
+<!-- ==== TOUR GLUE START (build-merged.sh) ==== -->
+
+<!-- ==== TOUR GLUE END ==== -->
+<div id="approach3d"></div>
+<!-- ==== AP MODULE START ==== -->
+
+<!-- ==== AP MODULE END ==== -->
+<!-- ==== AP GLUE START: 3D approach replaces the 2D approach screen (build-merged.sh) ==== -->
+
+<!-- ==== AP GLUE END ==== -->
+
+
