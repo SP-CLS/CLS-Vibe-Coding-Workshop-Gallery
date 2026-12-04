@@ -11,12 +11,12 @@
      per diploma: they tint the card tag, the filter chip and the fallback
      thumbnail. A diploma code without its own colour uses --accent. */
   :root {
-    --bg: #f4f1ea;          /* warm paper background */
+    --bg: #edf1f2;          /* cool lab graph-paper background */
     --card: #ffffff;
     --ink: #16181d;
     --muted: #5a5f6b;
-    --line: #dcd6ca;
-    --grid-line: rgba(22, 24, 29, .06);
+    --line: #d3dadd;
+    --grid-line: rgba(31, 95, 191, .07);
     --accent: #b5121b;
     --radius: 18px;
 
@@ -54,17 +54,14 @@
 
   /* ---- Hero ---- */
   .hero { padding: clamp(36px, 7vw, 96px) 0 clamp(24px, 4vw, 48px); }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px;
-    font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
-  }
-  .eyebrow::before { content: ""; width: 28px; height: 3px; background: var(--accent); border-radius: 2px; }
+  .crumbs { margin: 0 0 clamp(20px, 3vw, 36px); font-size: .9rem; color: var(--muted); }
+  .crumbs span + span::before { content: "/"; margin: 0 .55em; opacity: .5; }
   h1 {
     margin: 0; max-width: 14ch; line-height: .95; letter-spacing: -.035em;
     font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
     font-weight: 700; font-size: clamp(2.8rem, 9vw, 7.5rem);
   }
-  h1 em { font-style: italic; color: var(--accent); }
+  h1 em { font-style: normal; color: var(--accent); }
   .lede { max-width: 56ch; margin: 22px 0 0; font-size: clamp(1rem, 1.4vw, 1.2rem); line-height: 1.55; color: var(--muted); }
   .stats { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 32px 0 0; padding: 0; list-style: none; }
   .stats b { display: block; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1; letter-spacing: -.02em; }
@@ -163,7 +160,7 @@
 <body>
 <header class="hero">
   <div class="wrap">
-    <p class="eyebrow" id="eyebrow">Singapore Polytechnic · School of Chemical and Life Sciences</p>
+    <p class="crumbs" id="crumbs"><span>Singapore Polytechnic</span><span>School of Chemical and Life Sciences</span><span>Vibe Coding Workshop</span></p>
     <h1>Vibe Coding <em>Showcase</em></h1>
     <p class="lede">Web apps built by CLS students who described their ideas in plain language and coded them with AI. Pick any card to try the app.</p>
     <ul class="stats" aria-label="Gallery statistics">
@@ -303,7 +300,7 @@ $("grid").addEventListener("error", e => {
   if (img.tagName === "IMG") img.replaceWith(document.createTextNode(img.dataset.fallback || "?"));
 }, true);
 
-if (WORKSHOP_DATE) $("eyebrow").textContent += " · " + WORKSHOP_DATE;
+if (WORKSHOP_DATE) $("crumbs").insertAdjacentHTML("beforeend", `<span>${esc(WORKSHOP_DATE)}</span>`);
 
 fetch(DATA_FILE)
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
